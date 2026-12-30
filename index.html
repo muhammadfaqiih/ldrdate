@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LDR Date Invitation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts with safe system fallbacks -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#FFF9F5',
+                        blush: '#FFEAE3',
+                        peach: '#FFD5C2',
+                        roseSoft: '#E88D8D',
+                        burgundy: '#6B2D38',
+                        burgundyLight: '#8C4350',
+                        ink: '#3D262A'
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+                        hand: ['"Caveat"', 'cursive', 'serif'],
+                        mono: ['"Space Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Warm pastel background with subtle dot texture */
+        body {
+            background-color: #FFF9F5;
+            background-image:
+                radial-gradient(#FFD5C2 1px, transparent 1px),
+                radial-gradient(#FFEAE3 1px, #FFF9F5 1px);
+            background-size: 28px 28px;
+            background-position: 0 0, 14px 14px;
+            color: #3D262A;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #FFF9F5; }
+        ::-webkit-scrollbar-thumb { background: #F2B5A7; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #E88D8D; }
+
+        /* Stage transitions */
+        .stage {
+            transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .stage-hidden {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px) scale(0.97);
+        }
+        .stage-active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            animation: stageFadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes stageFadeIn {
+            from { opacity: 0; transform: translateY(22px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Interactive 3D Envelope */
+        .envelope-wrapper {
+            perspective: 1100px;
+        }
+        .envelope-container {
+            position: relative;
+            width: 320px;
+            max-width: 88vw;
+            height: 215px;
+            margin: 0 auto;
+            background: #F6C5B5;
+            border-radius: 0 0 18px 18px;
+            box-shadow: 0 22px 45px -12px rgba(107, 45, 56, 0.25);
+            transition: transform 0.35s ease;
+        }
+        .envelope-container:hover:not(.open) {
+            transform: translateY(-6px) rotate(-1deg);
+        }
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 120px;
+            background: #E89F92;
+            clip-path: polygon(0 0, 50% 100%, 100% 0);
+            transform-origin: top center;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.35s step-end;
+            z-index: 4;
+            filter: drop-shadow(0 4px 6px rgba(107, 45, 56, 0.14));
+        }
+        .envelope-pocket {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(160deg, #FFD5C2 0%, #F7B8A8 100%);
+            clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
+            border-radius: 0 0 18px 18px;
+            z-index: 3;
+        }
+        .envelope-letter {
+            position: absolute;
+            left: 16px;
+            right: 16px;
+            bottom: 14px;
+            height: 178px;
+            background: #FFFFFF;
+            border: 1px solid #FFEAE3;
+            border-radius: 12px;
+            padding: 16px;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 4px 16px rgba(107, 45, 56, 0.08);
+            transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.28s;
+        }
+        .envelope-seal {
+            position: absolute;
+            top: 88px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            transition: transform 0.35s ease, opacity 0.35s ease;
+        }
+        .envelope-container.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+        .envelope-container.open .envelope-letter {
+            transform: translateY(-98px) scale(1.03);
+        }
+        .envelope-container.open .envelope-seal {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.4);
+            pointer-events: none;
+        }
+
+        /* Floating stamp animation */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(4deg); }
+            50% { transform: translateY(-6px) rotate(-3deg); }
+        }
+        .animate-float {
+            animation: floatSlow 4s ease-in-out infinite;
+        }
+
+        /* Playful dodging decline button */
+        #btnDecline {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Ticket perforation notches */
+        .ticket-notch {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            background-color: #FFF9F5;
+            border-radius: 50%;
+            z-index: 10;
+            box-shadow: inset 0 0 0 1px rgba(107, 45, 56, 0.14);
+        }
+
+        /* Heart confetti canvas */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Print / Save PDF styles */
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                background-image: none !important;
+            }
+            .no-print, #inviteNav, #toast, #confettiCanvas {
+                display: none !important;
+            }
+            #stageEnvelope, #stageLetter {
+                display: none !important;
+            }
+            #stageTicket {
+                display: block !important;
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            .ticket-card {
+                box-shadow: none !important;
+                border: 1.5px solid #d9c3bf !important;
+            }
+            .ticket-notch {
+                background: #FFFFFF !important;
+                box-shadow: none !important;
+                border: 1px solid #d9c3bf !important;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- Canvas for Heart Confetti -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Stage Navigation -->
+    <nav id="inviteNav" class="no-print sticky top-0 z-30 pt-4 pb-2 px-4 flex justify-center">
+        <div class="inline-flex items-center gap-1.5 sm:gap-2 bg-white/90 backdrop-blur-md px-3 sm:px-4 py-2 rounded-full border border-peach shadow-sm">
+            <button type="button" onclick="goToStage(1)" id="dot1" class="flex items-center gap-1.5 text-xs font-bold text-burgundy px-2.5 py-1 rounded-full bg-blush transition-all">
+                <span class="w-2 h-2 rounded-full bg-burgundy"></span> Amplop
+            </button>
+            <span class="text-peach text-xs">→</span>
+            <button type="button" onclick="goToStage(2)" id="dot2" class="flex items-center gap-1.5 text-xs font-semibold text-burgundyLight px-2.5 py-1 rounded-full hover:bg-blush/50 transition-all">
+                <span class="w-2 h-2 rounded-full bg-peach"></span> Surat &amp; Jadwal
+            </button>
+            <span class="text-peach text-xs">→</span>
+            <button type="button" onclick="goToStage(3)" id="dot3" class="flex items-center gap-1.5 text-xs font-semibold text-burgundyLight px-2.5 py-1 rounded-full hover:bg-blush/50 transition-all">
+                <span class="w-2 h-2 rounded-full bg-peach"></span> E-Ticket
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
+        <div class="w-full max-w-2xl">
+
+            <!-- ===================================================== -->
+            <!-- STAGE 1: 3D OPENING ENVELOPE                          -->
+            <!-- ===================================================== -->
+            <section id="stageEnvelope" class="stage stage-active text-center py-6">
+                <p class="font-mono text-xs uppercase tracking-[0.25em] text-roseSoft font-bold mb-2">
+                    LDR Date Invitation
+                </p>
+                <h1 class="font-serif font-bold text-2xl sm:text-4xl text-burgundy mb-9">
+                    LDR Date Invitation
+                </h1>
+
+                <div class="envelope-wrapper mb-10">
+                    <div id="envelopeBox" class="envelope-container cursor-pointer" onclick="openEnvelope()">
+                        <!-- Flap -->
+                        <div class="envelope-flap"></div>
+                        <!-- Inner Letter -->
+                        <div class="envelope-letter">
+                            <span class="text-2xl mb-1">💌</span>
+                            <p class="font-serif font-bold text-burgundy text-base">LDR Date Invitation</p>
+                            <p class="text-[11px] text-burgundyLight mt-1">Membuka surat spesial...</p>
+                        </div>
+                        <!-- Front Pocket -->
+                        <div class="envelope-pocket flex flex-col items-center justify-end pb-5 px-4">
+                            <p class="font-mono text-[10px] uppercase tracking-widest text-burgundyLight">Dear</p>
+                            <p class="font-hand text-2xl font-bold text-burgundy leading-tight">Difa</p>
+                        </div>
+                        <!-- Heart Seal -->
+                        <button type="button" aria-label="Buka LDR Date Invitation"
+                            class="envelope-seal w-12 h-12 rounded-full bg-burgundy text-cream shadow-lg flex items-center justify-center text-xl hover:scale-110 active:scale-95 transition border-2 border-peach">
+                            ❤️
+                        </button>
+                    </div>
+                </div>
+
+                <button type="button" onclick="openEnvelope()"
+                    class="bg-burgundy hover:bg-burgundyLight text-cream font-bold py-3.5 px-8 rounded-full shadow-lg hover:shadow-xl transition-all active:scale-95 inline-flex items-center gap-2 text-sm sm:text-base">
+                    <span>Buka LDR Date Invitation</span> <span>💌</span>
+                </button>
+                <p class="text-xs text-burgundyLight mt-3">
+                    Klik segel hati atau tombol di atas ya!
+                </p>
+            </section>
+
+            <!-- ===================================================== -->
+            <!-- STAGE 2: OFFICIAL LETTER & SELF-SCHEDULING            -->
+            <!-- ===================================================== -->
+            <section id="stageLetter" class="stage stage-hidden">
+                <article class="bg-white rounded-3xl border border-peach shadow-xl overflow-hidden relative">
+                    <div class="h-2.5 bg-gradient-to-r from-peach via-roseSoft to-burgundy"></div>
+
+                    <div class="p-6 sm:p-8 relative">
+                        <!-- Playful Stamp -->
+                        <div class="hidden sm:flex animate-float absolute top-6 right-6 w-20 h-20 rounded-full border-2 border-dashed border-roseSoft bg-blush/50 flex-col items-center justify-center text-center p-1">
+                            <span class="text-[10px] font-mono font-bold text-burgundy uppercase leading-tight">WAJIB<br>HADIR</span>
+                            <span class="text-xs mt-0.5">💌</span>
+                        </div>
+
+                        <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-roseSoft font-bold mb-1">
+                            LDR Date Invitation • Surat Panggilan Resmi
+                        </p>
+                        <h2 class="font-serif font-bold text-2xl sm:text-3xl text-burgundy mb-4">
+                            LDR Date Invitation
+                        </h2>
+
+                        <!-- Letter Body -->
+                        <div class="space-y-3 text-sm sm:text-base leading-relaxed text-ink/90 mb-6">
+                            <p>Halo, <span class="font-bold text-burgundy">Sayang</span>! 👋</p>
+                            <p>
+                                Sebelum kita ketemu sebulan lagi, aku mau mengundang kamu untuk LDR date <strong>"Quality Time Tanpa Jarak"</strong>. Kamu nggak perlu ribet untuk well-prepared, cukup siapin snack favorit dan koneksi internet yang waras.
+                            </p>
+                            <p class="text-sm text-burgundy font-medium bg-blush/50 px-4 py-2.5 rounded-2xl border border-peach/60">
+                                ✨ Spesial buat kamu: <strong>kamu bebas tentuin sendiri jadwal &amp; aktivitasnya</strong> di bawah ini!
+                            </p>
+                        </div>
+
+                        <!-- Recipient Schedule Form -->
+                        <form id="scheduleForm" class="space-y-5" onsubmit="event.preventDefault();">
+                            <!-- Date, Time, Timezone -->
+                            <div class="bg-cream rounded-2xl p-4 sm:p-5 border border-peach/80 space-y-4">
+                                <p class="text-xs font-bold uppercase tracking-wider text-burgundy flex items-center gap-1.5">
+                                    <span>📅</span> Kapan kamu luang buat LDR Date?
+                                </p>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                    <div class="sm:col-span-5">
+                                        <label for="inDate" class="block text-xs font-bold text-burgundyLight mb-1">Tanggal</label>
+                                        <input type="date" id="inDate"
+                                            class="w-full px-3 py-2.5 rounded-xl bg-white border border-peach focus:border-burgundy focus:ring-2 focus:ring-roseSoft/30 outline-none text-sm transition">
+                                    </div>
+                                    <div class="sm:col-span-4">
+                                        <label for="inTime" class="block text-xs font-bold text-burgundyLight mb-1">Jam Mulai</label>
+                                        <input type="time" id="inTime" value="19:30"
+                                            class="w-full px-3 py-2.5 rounded-xl bg-white border border-peach focus:border-burgundy focus:ring-2 focus:ring-roseSoft/30 outline-none text-sm transition">
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <label for="inTimezone" class="block text-xs font-bold text-burgundyLight mb-1">Zona Waktu</label>
+                                        <select id="inTimezone"
+                                            class="w-full px-2.5 py-2.5 rounded-xl bg-white border border-peach focus:border-burgundy focus:ring-2 focus:ring-roseSoft/30 outline-none text-sm transition">
+                                            <option value="WIB">WIB</option>
+                                            <option value="WITA">WITA</option>
+                                            <option value="WIT">WIT</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="inPlatform" class="block text-xs font-bold text-burgundyLight mb-1">Lokasi / Aplikasi Call</label>
+                                    <select id="inPlatform"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-peach focus:border-burgundy focus:ring-2 focus:ring-roseSoft/30 outline-none text-sm transition">
+                                        <option value="Google Meet">Google Meet</option>
+                                        <option value="Zoom">Zoom</option>
+                                        <option value="WA Video Call">WA Video Call</option>
+                                        <option value="Discord">Discord</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Activity Checklist -->
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-burgundy mb-2.5 flex items-center gap-1.5">
+                                    <span>🎯</span> Pilih Aktivitas Favoritmu (boleh lebih dari satu):
+                                </p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-cream border border-peach/80 cursor-pointer hover:bg-blush/50 transition">
+                                        <input type="checkbox" name="activity" value="Watch Party" checked class="w-4 h-4 accent-burgundy">
+                                        <span class="text-sm font-medium text-ink">🍿 Watch Party</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-cream border border-peach/80 cursor-pointer hover:bg-blush/50 transition">
+                                        <input type="checkbox" name="activity" value="Deep Talk & Catch-Up" checked class="w-4 h-4 accent-burgundy">
+                                        <span class="text-sm font-medium text-ink">☕ Deep Talk &amp; Catch-Up</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-cream border border-peach/80 cursor-pointer hover:bg-blush/50 transition">
+                                        <input type="checkbox" name="activity" value="Dinner Date Online" class="w-4 h-4 accent-burgundy">
+                                        <span class="text-sm font-medium text-ink">🍝 Dinner Date Online</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-cream border border-peach/80 cursor-pointer hover:bg-blush/50 transition">
+                                        <input type="checkbox" name="activity" value="Main Game Bareng" class="w-4 h-4 accent-burgundy">
+                                        <span class="text-sm font-medium text-ink">🎮 Main Game Bareng</span>
+                                    </label>
+                                </div>
+                                <input type="text" id="inOtherActivity" placeholder="➕ Punya ide aktivitas lain? Tulis di sini..."
+                                    class="w-full mt-2.5 px-3.5 py-2.5 rounded-xl bg-cream border border-peach focus:border-burgundy focus:ring-2 focus:ring-roseSoft/30 outline-none text-sm transition">
+                            </div>
+
+                            <!-- Return Note -->
+                            <div>
+                                <label for="inNote" class="block text-xs font-bold uppercase tracking-wider text-burgundy mb-1.5">
+                                    💌 Catatan Balik Buat Aku (Opsional)
+                                </label>
+                                <textarea id="inNote" rows="3" placeholder="Misal: Aku mau nonton film komedi ya, atau jangan lupa siapin kopi!"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-peach focus:border-burgundy focus:ring-2 focus:ring-roseSoft/30 outline-none text-sm transition resize-none"></textarea>
+                            </div>
+                        </form>
+
+                        <!-- RSVP Buttons -->
+                        <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3 relative min-h-[56px]">
+                            <button type="button" onclick="acceptAndLockSchedule()"
+                                class="w-full sm:w-auto bg-gradient-to-r from-burgundy to-burgundyLight hover:from-burgundyLight hover:to-burgundy text-cream font-bold py-3.5 px-7 rounded-2xl shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 text-sm sm:text-base">
+                                <span>Terima &amp; Kunci Jadwal</span> <span>❤️</span>
+                            </button>
+                            <button type="button" id="btnDecline" onmouseenter="runAwayButton()" onclick="runAwayButton()"
+                                class="w-full sm:w-auto bg-cream hover:bg-blush text-burgundyLight border border-peach font-semibold py-3.5 px-5 rounded-2xl text-sm">
+                                Tolak (Nggak Bisa) 🙈
+                            </button>
+                        </div>
+
+                        <!-- Accepted Feedback -->
+                        <div id="acceptedBanner" class="hidden mt-5 bg-blush border-2 border-roseSoft rounded-2xl p-4 text-center">
+                            <p class="font-serif font-bold text-lg text-burgundy">
+                                🎉 Yeay! Jadwal LDR Date Invitation resmi dikunci!
+                            </p>
+                            <p class="text-xs sm:text-sm text-ink/80 mt-1">
+                                Menyiapkan Boarding Pass to My Heart kamu...
+                            </p>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-blush flex items-center justify-start">
+                            <button type="button" onclick="goToStage(1)" class="text-xs font-semibold text-burgundyLight hover:text-burgundy transition">
+                                ← Kembali ke Amplop
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <!-- ===================================================== -->
+            <!-- STAGE 3: E-TICKET BOARDING PASS                       -->
+            <!-- ===================================================== -->
+            <section id="stageTicket" class="stage stage-hidden space-y-5">
+                <div class="text-center no-print">
+                    <p class="font-mono text-[11px] uppercase tracking-[0.25em] text-roseSoft font-bold">
+                        LDR Date Invitation • Terkonfirmasi
+                    </p>
+                    <h2 class="font-serif font-bold text-2xl sm:text-3xl text-burgundy">
+                        Boarding Pass to My Heart
+                    </h2>
+                </div>
+
+                <!-- Ticket Card -->
+                <article class="ticket-card bg-white rounded-3xl border border-peach shadow-xl overflow-hidden flex flex-col md:flex-row">
+                    <!-- Main Ticket Section -->
+                    <div class="flex-1 flex flex-col">
+                        <div class="bg-burgundy text-cream px-6 py-4 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-xl">✈️</span>
+                                <div>
+                                    <p class="font-mono text-[10px] tracking-[0.22em] text-peach uppercase">Boarding Pass</p>
+                                    <h3 class="font-serif font-bold text-base sm:text-lg leading-tight">LDR Date Invitation</h3>
+                                </div>
+                            </div>
+                            <div class="text-right font-mono">
+                                <p class="text-[10px] text-peach">FLIGHT NO.</p>
+                                <p class="font-bold text-sm">LDR-DATE</p>
+                            </div>
+                        </div>
+
+                        <div class="p-6 flex-1 flex flex-col justify-between">
+                            <!-- Route -->
+                            <div class="flex items-center justify-between gap-4 pb-5 border-b border-dashed border-peach">
+                                <div>
+                                    <p class="font-mono text-[10px] text-burgundyLight uppercase">From</p>
+                                    <p class="font-mono font-bold text-2xl sm:text-3xl text-burgundy">FAQIIH</p>
+                                </div>
+                                <div class="flex-1 flex flex-col items-center">
+                                    <span class="text-roseSoft text-sm sm:text-base">── 💗 ──</span>
+                                    <p class="font-mono text-[9px] text-burgundyLight mt-0.5">loveeeeeeee</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-mono text-[10px] text-burgundyLight uppercase">To</p>
+                                    <p class="font-mono font-bold text-2xl sm:text-3xl text-burgundy">DIFA</p>
+                                </div>
+                            </div>
+
+                            <!-- Selected Schedule Details -->
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 py-5 font-mono text-xs">
+                                <div>
+                                    <p class="text-[10px] text-burgundyLight uppercase">Tanggal</p>
+                                    <p id="tDate" class="font-bold text-burgundy">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-burgundyLight uppercase">Boarding</p>
+                                    <p id="tTime" class="font-bold text-burgundy">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-burgundyLight uppercase">Gate / App</p>
+                                    <p id="tPlatform" class="font-bold text-ink">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-burgundyLight uppercase">Kelas</p>
+                                    <p class="font-bold text-burgundy">VIP (Kesayangan)</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-burgundyLight uppercase">Kursi</p>
+                                    <p class="font-bold text-ink">Di Hati Aku</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-burgundyLight uppercase">Status</p>
+                                    <p class="font-bold text-roseSoft">CONFIRMED ✓</p>
+                                </div>
+                            </div>
+
+                            <!-- Activities & Return Note -->
+                            <div class="space-y-2.5">
+                                <div class="bg-cream rounded-xl p-3 border border-blush font-mono text-[11px] text-ink/90">
+                                    <p class="font-bold text-burgundy mb-0.5 uppercase text-[10px]">Aktivitas Terpilih:</p>
+                                    <p id="tActivities">-</p>
+                                </div>
+                                <div id="tNoteBox" class="hidden bg-blush/40 rounded-xl p-3 border border-peach/70 text-xs text-burgundy">
+                                    <p class="font-mono font-bold uppercase text-[10px] text-burgundyLight mb-0.5">Catatan Balik:</p>
+                                    <p id="tNote" class="font-hand text-xl leading-snug text-burgundy"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Perforation Divider -->
+                    <div class="relative md:w-0 border-t-2 md:border-t-0 md:border-l-2 border-dashed border-peach my-0 mx-6 md:my-6 md:mx-0">
+                        <div class="ticket-notch -top-3 -left-9 md:-top-9 md:-left-3"></div>
+                        <div class="ticket-notch -top-3 -right-9 md:top-auto md:-bottom-9 md:-left-3"></div>
+                    </div>
+
+                    <!-- Stub + Inline SVG Barcode -->
+                    <div class="md:w-44 bg-blush/35 p-5 flex flex-col justify-between items-center text-center">
+                        <div class="w-full">
+                            <p class="font-mono text-[10px] uppercase tracking-widest text-burgundyLight font-bold">Boarding Stub</p>
+                            <p class="font-mono font-bold text-burgundy text-sm mt-1">LDR-DATE</p>
+                            <div class="my-3 py-2 border-y border-dashed border-peach">
+                                <p class="font-mono text-[10px] text-burgundyLight">SEAT</p>
+                                <p class="font-serif font-bold text-base text-burgundy">LDR-01</p>
+                            </div>
+                        </div>
+                        <div class="w-full flex flex-col items-center">
+                            <svg viewBox="0 0 120 42" class="w-full h-10 text-ink" fill="currentColor" aria-label="Barcode">
+                                <rect x="0" y="0" width="3" height="42"/>
+                                <rect x="6" y="0" width="2" height="42"/>
+                                <rect x="11" y="0" width="4" height="42"/>
+                                <rect x="19" y="0" width="2" height="42"/>
+                                <rect x="24" y="0" width="5" height="42"/>
+                                <rect x="33" y="0" width="2" height="42"/>
+                                <rect x="38" y="0" width="3" height="42"/>
+                                <rect x="45" y="0" width="1.5" height="42"/>
+                                <rect x="50" y="0" width="4" height="42"/>
+                                <rect x="58" y="0" width="2" height="42"/>
+                                <rect x="63" y="0" width="5" height="42"/>
+                                <rect x="72" y="0" width="2" height="42"/>
+                                <rect x="77" y="0" width="3" height="42"/>
+                                <rect x="84" y="0" width="2" height="42"/>
+                                <rect x="89" y="0" width="4" height="42"/>
+                                <rect x="97" y="0" width="1.5" height="42"/>
+                                <rect x="102" y="0" width="3" height="42"/>
+                                <rect x="109" y="0" width="2" height="42"/>
+                                <rect x="114" y="0" width="5" height="42"/>
+                            </svg>
+                            <p class="font-mono text-[9px] tracking-[0.2em] text-burgundyLight mt-1">LDR-DATE-INVITE</p>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Ticket Actions -->
+                <div class="no-print flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button type="button" onclick="sendToWhatsApp()"
+                        class="w-full sm:w-auto bg-gradient-to-r from-burgundy to-burgundyLight hover:from-burgundyLight hover:to-burgundy text-cream font-bold py-3.5 px-6 rounded-2xl shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 text-sm">
+                        <span>💬</span> <span>Kirim Konfirmasi ke WhatsApp</span>
+                    </button>
+                    <button type="button" onclick="window.print()"
+                        class="w-full sm:w-auto bg-blush hover:bg-peach/70 text-burgundy border border-peach font-bold py-3.5 px-5 rounded-2xl transition active:scale-95 flex items-center justify-center gap-2 text-sm">
+                        <span>🖨️</span> <span>Simpan / Cetak PDF</span>
+                    </button>
+                    <button type="button" onclick="goToStage(2)"
+                        class="w-full sm:w-auto bg-white hover:bg-cream text-burgundyLight border border-peach font-semibold py-3.5 px-5 rounded-2xl transition flex items-center justify-center gap-2 text-sm">
+                        <span>←</span> <span>Ubah Jadwal</span>
+                    </button>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="no-print text-center py-4 px-4 text-[11px] text-burgundyLight">
+        LDR Date Invitation 💌 • Jangan lupa senyum hari ini!
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-burgundy text-cream px-5 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 translate-y-4">
+        <span>✨</span>
+        <span id="toastMessage">Berhasil!</span>
+    </div>
+
+    <script>
+        // Default tomorrow's date for quick scheduling
+        (function initDefaultDate() {
+            const dateInput = document.getElementById('inDate');
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const yyyy = tomorrow.getFullYear();
+            const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
+            const dd = String(tomorrow.getDate()).padStart(2, '0');
+            dateInput.value = `${yyyy}-${mm}-${dd}`;
+        })();
+
+        // Toast helper
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // Format Indonesian date
+        function formatIndoDate(dateStr, shortFormat = false) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr + 'T00:00:00');
+            if (isNaN(date.getTime())) return dateStr;
+            if (shortFormat) {
+                return date.toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric'
+                }).toUpperCase();
+            }
+            return date.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        // Read schedule choices from Stage 2 form
+        function getSelectedSchedule() {
+            const dateVal = document.getElementById('inDate').value;
+            const timeVal = document.getElementById('inTime').value || '19:30';
+            const tzVal = document.getElementById('inTimezone').value || 'WIB';
+            const platformVal = document.getElementById('inPlatform').value || 'Google Meet';
+            const noteVal = document.getElementById('inNote').value.trim();
+
+            const activities = Array.from(document.querySelectorAll('input[name="activity"]:checked')).map(cb => cb.value);
+            const otherAct = document.getElementById('inOtherActivity').value.trim();
+            if (otherAct) activities.push(otherAct);
+
+            return {
+                dateRaw: dateVal,
+                dateLong: formatIndoDate(dateVal, false),
+                dateShort: formatIndoDate(dateVal, true),
+                time: timeVal,
+                timezone: tzVal,
+                platform: platformVal,
+                activities: activities.length ? activities : ['Ngobrol santai bebas'],
+                note: noteVal
+            };
+        }
+
+        // Populate Stage 3 E-Ticket
+        function populateTicket(data) {
+            document.getElementById('tDate').textContent = data.dateShort;
+            document.getElementById('tTime').textContent = `${data.time} ${data.timezone}`;
+            document.getElementById('tPlatform').textContent = data.platform;
+            document.getElementById('tActivities').textContent = data.activities.join(' • ');
+
+            const noteBox = document.getElementById('tNoteBox');
+            const noteEl = document.getElementById('tNote');
+            if (data.note) {
+                noteEl.textContent = `"${data.note}"`;
+                noteBox.classList.remove('hidden');
+            } else {
+                noteBox.classList.add('hidden');
+            }
+        }
+
+        // Stage navigation
+        function goToStage(num) {
+            if (num === 3) {
+                populateTicket(getSelectedSchedule());
+            }
+
+            const stages = [
+                document.getElementById('stageEnvelope'),
+                document.getElementById('stageLetter'),
+                document.getElementById('stageTicket')
+            ];
+            const dots = [
+                document.getElementById('dot1'),
+                document.getElementById('dot2'),
+                document.getElementById('dot3')
+            ];
+
+            stages.forEach((st, idx) => {
+                if (idx + 1 === num) {
+                    st.classList.remove('stage-hidden');
+                    st.classList.add('stage-active');
+                } else {
+                    st.classList.remove('stage-active');
+                    st.classList.add('stage-hidden');
+                }
+            });
+
+            dots.forEach((dot, idx) => {
+                const circle = dot.querySelector('span');
+                if (idx + 1 === num) {
+                    dot.className = 'flex items-center gap-1.5 text-xs font-bold text-burgundy px-2.5 py-1 rounded-full bg-blush transition-all';
+                    circle.className = 'w-2 h-2 rounded-full bg-burgundy';
+                } else {
+                    dot.className = 'flex items-center gap-1.5 text-xs font-semibold text-burgundyLight px-2.5 py-1 rounded-full hover:bg-blush/50 transition-all';
+                    circle.className = 'w-2 h-2 rounded-full bg-peach';
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Open 3D envelope (Stage 1 -> Stage 2)
+        let isOpening = false;
+        function openEnvelope() {
+            if (isOpening) return;
+            isOpening = true;
+            document.getElementById('envelopeBox').classList.add('open');
+            setTimeout(() => {
+                goToStage(2);
+                isOpening = false;
+            }, 1100);
+        }
+
+        // Accept & Lock Schedule (Heart Confetti + Stage 3)
+        function acceptAndLockSchedule() {
+            const data = getSelectedSchedule();
+            if (!data.dateRaw) {
+                showToast('Pilih tanggal dulu yuk! 📅');
+                document.getElementById('inDate').focus();
+                return;
+            }
+            populateTicket(data);
+            document.getElementById('acceptedBanner').classList.remove('hidden');
+            launchHeartConfetti();
+            showToast('Yeay! Jadwal LDR Date Invitation resmi dikunci! ❤️');
+            setTimeout(() => {
+                goToStage(3);
+            }, 1500);
+        }
+
+        // Playful dodging decline button
+        const declineHints = [
+            'Eits nggak bisa! 😜',
+            'Jangan ditolak dong 🥺',
+            'Tombol ini lagi malu-malu!',
+            'Klik Terima & Kunci Jadwal aja 💕'
+        ];
+        let declineCount = 0;
+        function runAwayButton() {
+            const btn = document.getElementById('btnDecline');
+            const x = (Math.random() - 0.5) * 160;
+            const y = (Math.random() - 0.5) * 80;
+            btn.style.transform = `translate(${x}px, ${y}px)`;
+            showToast(declineHints[declineCount % declineHints.length]);
+            declineCount++;
+        }
+
+        // Send confirmation via WhatsApp
+        function sendToWhatsApp() {
+            const d = getSelectedSchedule();
+            let text = `💌 *LDR DATE INVITATION — KONFIRMASI* 💌\n\n`;
+            text += `Aku *TERIMA* undangannya dan sudah kunci jadwal kita ya! ❤️\n\n`;
+            text += `📅 Tanggal: ${d.dateLong}\n`;
+            text += `⏰ Jam: ${d.time} ${d.timezone}\n`;
+            text += `📍 Lokasi: ${d.platform}\n`;
+            text += `🎯 Aktivitas: ${d.activities.join(', ')}\n`;
+            if (d.note) {
+                text += `\n💌 Catatan balik: "${d.note}"\n`;
+            }
+            text += `\nSampai ketemu di layar ya! 🥰`;
+
+            const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        // Pure Canvas Heart Confetti
+        function launchHeartConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#6B2D38', '#E88D8D', '#FFD5C2', '#FF6B8B', '#F4A29E'];
+            const particles = Array.from({ length: 65 }, () => ({
+                x: canvas.width / 2 + (Math.random() - 0.5) * 140,
+                y: canvas.height * 0.62,
+                vx: (Math.random() - 0.5) * 10,
+                vy: -(Math.random() * 10 + 5),
+                size: Math.random() * 10 + 8,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                alpha: 1,
+                rotation: Math.random() * Math.PI * 2,
+                vr: (Math.random() - 0.5) * 0.15
+            }));
+
+            function drawHeart(x, y, size, color, alpha, rot) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, alpha);
+                ctx.translate(x, y);
+                ctx.rotate(rot);
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(0, size * 0.3);
+                ctx.bezierCurveTo(size * 0.5, -size * 0.3, size, size * 0.1, 0, size);
+                ctx.bezierCurveTo(-size, size * 0.1, -size * 0.5, -size * 0.3, 0, size * 0.3);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            let frame = 0;
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.24;
+                    p.rotation += p.vr;
+                    p.alpha -= 0.012;
+                    if (p.alpha > 0) {
+                        alive = true;
+                        drawHeart(p.x, p.y, p.size, p.color, p.alpha, p.rotation);
+                    }
+                });
+                frame++;
+                if (alive && frame < 140) {
+                    requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            animate();
+        }
+    </script>
+</body>
+</html>
